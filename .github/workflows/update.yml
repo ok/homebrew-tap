@@ -1,0 +1,67 @@
+name: Update
+
+# Moves the cask to Mirall's newest GitHub release. The release carries a SHA256SUMS file
+# (ok/mirall's publish-github-release.yml), so the checksums come from it, and the downloads
+# are fetched once to confirm them before anything is committed.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Find the newest release
+        id: latest
+        run: |
+          TAG=$(gh release view --repo ok/mirall --json tagName --jq .tagName)
+          NEW="${TAG#v}"
+          OLD=$(sed -nE 's/^  version "([^"]+)"$/\1/p' Casks/mirall.rb)
+          echo "cask $OLD, newest release $NEW"
+          if [ "$NEW" = "$OLD" ] || [ "$(printf '%s\n%s\n' "$OLD" "$NEW" | sort -V | tail -1)" != "$NEW" ]; then
+            echo "Nothing to do."
+            exit 0
+          fi
+          echo "version=$NEW" >> "$GITHUB_OUTPUT"
+      - name: Update the cask
+        if: steps.latest.outputs.version
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          gh release download "v$VERSION" --repo ok/mirall --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          sum() { awk -v f="Mirall-$VERSION-mac-$1.dmg" '$2 == f { print $1 }' "$RUNNER_TEMP/SHA256SUMS"; }
+          ARM=$(sum arm64); INTEL=$(sum x64)
+          [[ "$ARM" =~ ^[0-9a-f]{64}$ && "$INTEL" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::SHA256SUMS lacks the two Mac files"; exit 1; }
+          sed -i '' -E \
+            -e "s/^  version \"[^\"]+\"$/  version \"$VERSION\"/" \
+            -e "s/(sha256 arm: +\")[0-9a-f]{64}/\1$ARM/" \
+            -e "s/(intel: +\")[0-9a-f]{64}/\1$INTEL/" \
+            Casks/mirall.rb
+          git diff
+          for A in arm64 x64; do
+            curl --fail --silent --show-error --location --proto '=https' --output "$RUNNER_TEMP/$A.dmg" \
+              "https://github.com/ok/mirall/releases/download/v$VERSION/Mirall-$VERSION-mac-$A.dmg"
+          done
+          echo "$ARM  $RUNNER_TEMP/arm64.dmg" | shasum -a 256 --check
+          echo "$INTEL  $RUNNER_TEMP/x64.dmg" | shasum -a 256 --check
+      - name: Check and commit
+        if: steps.latest.outputs.version
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "mirall $VERSION"
+          # Tapped from this commit, so the checks see exactly what is pushed.
+          brew tap ok/tap "$GITHUB_WORKSPACE"
+          brew trust ok/tap
+          brew style ok/tap
+          brew audit --cask --online --strict ok/tap/mirall
+          git push

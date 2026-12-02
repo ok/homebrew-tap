@@ -1,0 +1,32 @@
+name: Check
+
+# Style, audit and a real install of every cask, on each push and pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tap this checkout
+        run: |
+          brew tap ok/tap "$GITHUB_WORKSPACE"
+          brew trust ok/tap
+      - name: Style
+        run: brew style ok/tap
+      - name: Audit
+        run: brew audit --cask --online --strict ok/tap/mirall
+      - name: Install and uninstall
+        run: |
+          brew install --cask ok/tap/mirall
+          test -d /Applications/Mirall.app
+          brew uninstall --cask ok/tap/mirall
