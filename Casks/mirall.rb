@@ -1,9 +1,9 @@
 cask "mirall" do
   arch arm: "arm64", intel: "x64"
 
-  version "1.14.0"
-  sha256 arm:   "f8fb7c3a6ed86120d2d2db1ef1c08ccdb1a899bf71729ce87b62d508a33a3bec",
-         intel: "340f10ab0dacfd2f21130e6d131b36b55043abbd1efcc6a80e480441a71de2e8"
+  version "1.15.0"
+  sha256 arm:   "cbb00051a418b0845dc9538a71f86e30843c22829296c383820035d3525419ee",
+         intel: "55a5ed62b9e8d2f5abf23ba27f948a93db87a8a1307243a5f297ea1350147f64"
 
   url "https://github.com/ok/mirall/releases/download/v#{version}/Mirall-#{version}-mac-#{arch}.dmg"
   name "Mirall"
