@@ -1,9 +1,9 @@
 cask "mirall" do
   arch arm: "arm64", intel: "x64"
 
-  version "1.15.0"
-  sha256 arm:   "cbb00051a418b0845dc9538a71f86e30843c22829296c383820035d3525419ee",
-         intel: "55a5ed62b9e8d2f5abf23ba27f948a93db87a8a1307243a5f297ea1350147f64"
+  version "1.16.0"
+  sha256 arm:   "f19bb3046fe6c7abb6bfa56793cf49177adfb02a7f7b9bfb8dd800fe8fb9273d",
+         intel: "c21e7fda4c4c28baceb1b85104ebb3da769b23a2bc47e9980e64345668eec67e"
 
   url "https://github.com/ok/mirall/releases/download/v#{version}/Mirall-#{version}-mac-#{arch}.dmg"
   name "Mirall"
@@ -16,7 +16,7 @@ cask "mirall" do
   end
 
   auto_updates true
-  depends_on macos: :monterey
+  depends_on macos: :ventura
 
   app "Mirall.app"
 
